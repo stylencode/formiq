@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from "react";
-import PoseMatcherCanvas from '@/components/PoseMatcherCanvas';
-import { usePoseMatcher } from '@/components/usePoseMatcher';
+import React, { useEffect, useRef, useState } from 'react';
+import PoseMatcherCanvas from '../../components/PoseMatcherCanvas';
+import { usePoseMatcher } from '../../components/usePoseMatcher';
 
-export default function LearnMovePage() {
+export default function TestMovePage() {
   const videoRef = useRef(null);
   const leftCanvasRef = useRef(null);
   const rightCanvasRef = useRef(null);
@@ -17,7 +17,7 @@ export default function LearnMovePage() {
     videoRef,
     leftCanvasRef,
     rightCanvasRef,
-    labels: ['stance', 'surprise', 'yoga'], // Customize per page
+    labels: ['stance', 'surprise', 'yoga'],
     onMatchUpdate: ({ label, matched, score, currentIndex, total, done }) => {
       setCurrentLabel(label);
       setProgress((currentIndex / total) * 100);
@@ -35,7 +35,9 @@ export default function LearnMovePage() {
     <main className="min-h-screen bg-black text-white p-4 text-center">
       <h1 className="text-2xl font-bold mb-4">Learn This Move</h1>
 
-      <div className="text-yellow-400 mb-2 text-lg">Match this move: {currentLabel.toUpperCase()}</div>
+      <div className="text-yellow-400 mb-2 text-lg">
+        Match this move: {currentLabel.toUpperCase()}
+      </div>
       <div className="text-green-400 mb-2">{status}</div>
 
       <div className="w-4/5 mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4">

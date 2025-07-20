@@ -12,7 +12,7 @@ export function usePoseMatcher({
   const currentIndexRef = useRef(0);
   const initializedRef = useRef(false);
 
-  const MATCH_THRESHOLD = 0.1;
+  const MATCH_THRESHOLD = 0.07;
   const JOINT_THRESHOLD = 0.15;
 
   useEffect(() => {

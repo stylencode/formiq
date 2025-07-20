@@ -2,13 +2,7 @@
 
 import React from 'react';
 
-type Props = {
-  videoRef: React.RefObject<HTMLVideoElement>;
-  leftCanvasRef: React.RefObject<HTMLCanvasElement>;
-  rightCanvasRef: React.RefObject<HTMLCanvasElement>;
-};
-
-export default function PoseMatcherCanvas({ videoRef, leftCanvasRef, rightCanvasRef }: Props) {
+export default function PoseMatcherCanvas({ videoRef, leftCanvasRef, rightCanvasRef }) {
   return (
     <div className="flex justify-center items-start gap-4 flex-wrap">
       <canvas
@@ -16,7 +10,7 @@ export default function PoseMatcherCanvas({ videoRef, leftCanvasRef, rightCanvas
         width={640}
         height={480}
         className="bg-gray-800 rounded"
-        style={{ marginLeft: '-640px' }}
+        style={{ marginLeft: '0px' }}
       />
       <div className="relative">
         <video
