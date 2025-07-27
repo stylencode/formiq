@@ -23,6 +23,6 @@
       "@/*": ["*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/learn-move/[slug]/page.jsx", "app/learn-move/[slug]/page.jsx", "app/learn-move/[slug]/page.jsx", "app/layout.jsx", "app/page.jsx", "app/test-move/page.jsx", "components/PoseMatcherCanvas.jsx", "components/usePoseMatcher.js"],
   "exclude": ["node_modules"]
 }

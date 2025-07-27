@@ -4,6 +4,7 @@ export function usePoseMatcher({
   videoRef,
   leftCanvasRef,
   rightCanvasRef,
+  enabled,
   onMatchUpdate,
   labels = ["stance", "surprise", "yoga"],
 }) {
@@ -12,10 +13,13 @@ export function usePoseMatcher({
   const currentIndexRef = useRef(0);
   const initializedRef = useRef(false);
 
-  const MATCH_THRESHOLD = 0.07;
+  const MATCH_THRESHOLD = 0.1;
   const JOINT_THRESHOLD = 0.15;
 
   useEffect(() => {
+
+    if (!enabled) return;
+
     if (initializedRef.current) return;
     initializedRef.current = true;
 
@@ -61,8 +65,13 @@ export function usePoseMatcher({
 
     const drawPose = (ctx, poseNorm, color = "#FFFFFF", highlightIndices = []) => {
       const scale = 125;
-      const offsetX = ctx.canvas.width / 2;
+      //const offsetX = ctx.canvas.width / 2;
       const offsetY = ctx.canvas.height / 2;
+      const isReference = color === "#FFFFFF"; // or add an explicit param if preferred
+      const offsetX = isReference ? 150 : ctx.canvas.width / 2;
+      //const offsetY = isReference ? 150 : ctx.canvas.height / 2;
+
+
       const getPoint = (i) => ({
         x: poseNorm[i].x * scale + offsetX,
         y: poseNorm[i].y * scale + offsetY,
@@ -74,13 +83,13 @@ export function usePoseMatcher({
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.strokeStyle = color;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4;
         ctx.stroke();
       };
       const drawJoint = (i) => {
         const p = getPoint(i);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 6, 0, 2 * Math.PI);
+        ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);
         ctx.fillStyle = highlightIndices.includes(i) ? "#FF4444" : "#FFFFFF";
         ctx.fill();
       };
@@ -111,6 +120,8 @@ export function usePoseMatcher({
 
       document.body.appendChild(poseScript);
       document.body.appendChild(cameraScript);
+
+      let holdCount = 0;
 
       await Promise.all([
         new Promise((res) => (poseScript.onload = res)),
@@ -158,6 +169,8 @@ export function usePoseMatcher({
         const badIndices = compareJoints(liveNorm, refNorm);
         const score = comparePoseScore(liveNorm, refNorm);
 
+        
+
         drawPose(
           leftCanvasRef.current.getContext("2d"),
           refNorm
@@ -170,16 +183,23 @@ export function usePoseMatcher({
         );
 
         const matched = score < MATCH_THRESHOLD;
-        if (matched) currentIndexRef.current++;
+        if (matched) {
+          //currentIndexRef.current++;
+          holdCount += 3;
+
+          // advance only if holdCount is > 100;
+          if (holdCount > 97) currentIndexRef.current++;
+        };
 
         onMatchUpdate({
           label,
           matched,
-          score,
+          score: (1-score)*100,
           currentIndex: currentIndexRef.current,
           total: poseLabelsRef.current.length,
           done: currentIndexRef.current >= poseLabelsRef.current.length,
           badIndices,
+          holdCount
         });
       });
 
@@ -195,5 +215,5 @@ export function usePoseMatcher({
     };
 
     init();
-  }, [videoRef, leftCanvasRef, rightCanvasRef, onMatchUpdate, labels]);
+  }, [enabled, videoRef, leftCanvasRef, rightCanvasRef, onMatchUpdate, labels]);
 }

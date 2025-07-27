@@ -4,31 +4,29 @@ import React from 'react';
 
 export default function PoseMatcherCanvas({ videoRef, leftCanvasRef, rightCanvasRef }) {
   return (
-    <div className="flex justify-center items-start gap-4 flex-wrap">
+    <div className="relative w-[640px] h-[480px] mx-auto">
+      <video
+        ref={videoRef}
+        width="640"
+        height="480"
+        className="absolute top-0 left-0 rounded opacity-50 z-10"
+        autoPlay
+        muted
+        playsInline
+      />
       <canvas
         ref={leftCanvasRef}
-        width={640}
-        height={480}
-        className="bg-gray-800 rounded"
-        style={{ marginLeft: '0px' }}
+        width="640"
+        height="480"
+        className="absolute top-0 left-0 bg-transparent z-20"
       />
-      <div className="relative">
-        <video
-          ref={videoRef}
-          width={640}
-          height={480}
-          autoPlay
-          muted
-          playsInline
-          className="absolute top-0 left-0 z-10 object-cover"
-        />
-        <canvas
-          ref={rightCanvasRef}
-          width={640}
-          height={480}
-          className="absolute top-0 left-0 z-20"
-        />
-      </div>
+      <canvas
+        ref={rightCanvasRef}
+        width="640"
+        height="480"
+        className="absolute top-0 left-0 bg-transparent z-30"
+      />
     </div>
+
   );
 }

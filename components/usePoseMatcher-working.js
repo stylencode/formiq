@@ -4,6 +4,7 @@ export function usePoseMatcher({
   videoRef,
   leftCanvasRef,
   rightCanvasRef,
+  enabled,
   onMatchUpdate,
   labels = ["stance", "surprise", "yoga"],
 }) {
@@ -12,10 +13,13 @@ export function usePoseMatcher({
   const currentIndexRef = useRef(0);
   const initializedRef = useRef(false);
 
-  const MATCH_THRESHOLD = 0.07;
+  const MATCH_THRESHOLD = 0.1;
   const JOINT_THRESHOLD = 0.15;
 
   useEffect(() => {
+
+    if (!enabled) return;
+
     if (initializedRef.current) return;
     initializedRef.current = true;
 
@@ -59,7 +63,9 @@ export function usePoseMatcher({
       return badIndices;
     };
 
-    const drawPose = (ctx, poseNorm, color = '#FFFFFF', highlightIndices = []) => {
+    const drawPose = (ctx, poseNorm, color = "#FFFFFF", highlightIndices = []) => {
+      if (!ctx || !ctx.canvas) return;
+
       const scale = 125;
       const offsetX = ctx.canvas.width / 2;
       const offsetY = ctx.canvas.height / 2;
@@ -68,30 +74,45 @@ export function usePoseMatcher({
         y: poseNorm[i].y * scale + offsetY,
       });
       const drawLine = (a, b) => {
-        const p1 = getPoint(a), p2 = getPoint(b);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.stroke();
+        const p1 = getPoint(a),
+          p2 = getPoint(b);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 8;
+        ctx.stroke();
       };
       const drawJoint = (i) => {
         const p = getPoint(i);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 2 * Math.PI);
-        ctx.fillStyle = highlightIndices.includes(i) ? '#FF4444' : '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);
+        ctx.fillStyle = highlightIndices.includes(i) ? "#FF4444" : "#FFFFFF";
         ctx.fill();
       };
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      drawLine(11, 12); drawLine(11, 23); drawLine(12, 24); drawLine(23, 24);
-      drawLine(23, 25); drawLine(25, 27); drawLine(24, 26); drawLine(26, 28);
-      drawLine(11, 13); drawLine(13, 15); drawLine(12, 14); drawLine(14, 16);
+      drawLine(11, 12);
+      drawLine(11, 23);
+      drawLine(12, 24);
+      drawLine(23, 24);
+      drawLine(23, 25);
+      drawLine(25, 27);
+      drawLine(24, 26);
+      drawLine(26, 28);
+      drawLine(11, 13);
+      drawLine(13, 15);
+      drawLine(12, 14);
+      drawLine(14, 16);
       for (let i = 0; i < poseNorm.length; i++) drawJoint(i);
     };
 
     const init = async () => {
-      const poseScript = document.createElement('script');
-      poseScript.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/pose.js';
+      const poseScript = document.createElement("script");
+      poseScript.src = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/pose.js";
       poseScript.async = true;
 
-      const cameraScript = document.createElement('script');
-      cameraScript.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js';
+      const cameraScript = document.createElement("script");
+      cameraScript.src = "https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js";
       cameraScript.async = true;
 
       document.body.appendChild(poseScript);
@@ -103,13 +124,20 @@ export function usePoseMatcher({
       ]);
 
       poseLabelsRef.current = shuffle([...labels]);
-      for (let label of poseLabelsRef.current) {
-        const res = await fetch(`/${label}.json`);
-        referencePosesRef.current[label] = await res.json();
-      }
+
+      const poses = await Promise.all(
+        poseLabelsRef.current.map((label) =>
+          fetch(`/${label}.json`).then((res) => res.json())
+        )
+      );
+
+      poseLabelsRef.current.forEach((label, i) => {
+        referencePosesRef.current[label] = poses[i];
+      });
 
       const pose = new window.Pose({
-        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/${file}`,
+        locateFile: (file) =>
+          `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/${file}`,
       });
 
       pose.setOptions({
@@ -121,17 +149,31 @@ export function usePoseMatcher({
       });
 
       pose.onResults((results) => {
-        if (!results.poseLandmarks || currentIndexRef.current >= poseLabelsRef.current.length) return;
+        if (
+          !results.poseLandmarks ||
+          currentIndexRef.current >= poseLabelsRef.current.length
+        )
+          return;
 
         const label = poseLabelsRef.current[currentIndexRef.current];
         const liveNorm = normalizePose(results.poseLandmarks);
-        const refNorm = normalizePose(referencePosesRef.current[label].landmarks);
+        const refNorm = normalizePose(
+          referencePosesRef.current[label].landmarks
+        );
 
         const badIndices = compareJoints(liveNorm, refNorm);
         const score = comparePoseScore(liveNorm, refNorm);
 
-        drawPose(leftCanvasRef.current.getContext('2d'), refNorm);
-        drawPose(rightCanvasRef.current.getContext('2d'), liveNorm, '#00FFAA', badIndices);
+        drawPose(
+          leftCanvasRef.current.getContext("2d"),
+          refNorm
+        );
+        drawPose(
+          rightCanvasRef.current.getContext("2d"),
+          liveNorm,
+          "#00FFAA",
+          badIndices
+        );
 
         const matched = score < MATCH_THRESHOLD;
         if (matched) currentIndexRef.current++;
@@ -159,5 +201,5 @@ export function usePoseMatcher({
     };
 
     init();
-  }, [videoRef, leftCanvasRef, rightCanvasRef, onMatchUpdate, labels]);
+  }, [enabled, videoRef, leftCanvasRef, rightCanvasRef, onMatchUpdate, labels]);
 }
