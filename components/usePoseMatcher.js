@@ -185,10 +185,10 @@ export function usePoseMatcher({
         const matched = score < MATCH_THRESHOLD;
         if (matched) {
           //currentIndexRef.current++;
-          holdCount += 3;
+          holdCount += 2;
 
           // advance only if holdCount is > 100;
-          if (holdCount > 97) currentIndexRef.current++;
+          if (holdCount > 120) currentIndexRef.current++;
         };
 
         onMatchUpdate({

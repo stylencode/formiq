@@ -12,8 +12,12 @@ export default function LearnMovePage() {
 
   const params = useParams();
   const moveLabel = Array.isArray(params.slug) ? params.slug[0] : params.slug || '';
-
+  
+  let randomInt = Math.floor(Math.random() * 4);
+  let phrase = ['Adjust your', 'Fix your', 'Try focusing on', 'Mind your'];
+  let msg;
   const [status, setStatus] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [showAccomplished, setShowAccomplished] = useState(false);
   const [showButtons, setShowButtons] = useState(false);
   const [currentLabel, setCurrentLabel] = useState('');
@@ -22,9 +26,22 @@ export default function LearnMovePage() {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
+
+    const interval = setInterval(() => {
+      randomInt = Math.floor(Math.random() * 4);
+      console.log(randomInt);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+
+
+  useEffect(() => {
     if (moveLabel) {
       setStarted(false);
       setStatus('');
+      setFeedback('');
       setProgress(0);
       setCurrentLabel('');
       setShowAccomplished(false);
@@ -37,18 +54,46 @@ export default function LearnMovePage() {
     }
   }, [moveLabel]);
 
+  const jointFeedback = (badIndices = []) => {
+    const jointMap = {
+      11: 'left shoulder',
+      12: 'right shoulder',
+      13: 'left elbow',
+      14: 'right elbow',
+      15: 'left wrist',
+      16: 'right wrist',
+      23: 'left hip',
+      24: 'right hip',
+      25: 'left knee',
+      26: 'right knee',
+
+    };
+    if (!badIndices.length) return '';
+    const selected = badIndices
+      .map(i => jointMap[i])
+      .filter(Boolean)
+      .slice(0, 2); // limit to top 2 suggestions
+    if (!selected.length) return '';
+
+    console.log(phrase[randomInt]);
+    msg = `${phrase[randomInt]} ${selected.join(' and ')}.`;
+
+    return msg;
+  };
+
   usePoseMatcher({
     videoRef,
     leftCanvasRef,
     rightCanvasRef,
     labels: moveLabel ? [moveLabel] : [],
     enabled: started,
-    onMatchUpdate: ({ label, matched, score, currentIndex, total, done, holdCount }) => {
+    signal: controller?.signal,
+    onMatchUpdate: ({ label, matched, score, currentIndex, total, done, holdCount, badIndices }) => {
+      if (!started) return;
 
-      
-      console.log(`Score: ${score.toFixed(0)} - Hold: ${holdCount}`);
+      setCurrentLabel(label);
       setProgress(holdCount);
-      
+
       setStatus(
         done
           ? '🎉 You completed this move!'
@@ -56,6 +101,8 @@ export default function LearnMovePage() {
           ? `✅ Matched ${label} (${score.toFixed(3)})`
           : `❌ Try matching ${label} (${score.toFixed(3)})`
       );
+
+      setFeedback(matched ? '' : jointFeedback(badIndices));
 
       if (done) {
         setTimeout(() => {
@@ -79,12 +126,11 @@ export default function LearnMovePage() {
 
       <h1 className="text-2xl font-bold mb-4">Learn This Move</h1>
 
-      
-        
       <div className="text-yellow-400 mb-2 text-lg">
         Match this move: {currentLabel.toUpperCase()}
       </div>
       <div className="text-green-400 mb-2">{status}</div>
+      {feedback && <div className="text-red-400 mb-2">{feedback}</div>}
 
       <div className="w-4/5 mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4">
         <div
@@ -92,18 +138,17 @@ export default function LearnMovePage() {
           style={{ width: `${progress}%` }}
         />
       </div>
-       
+
       <PoseMatcherCanvas
-          videoRef={videoRef}
-          leftCanvasRef={leftCanvasRef}
-          rightCanvasRef={rightCanvasRef}
-        />
-  
+        videoRef={videoRef}
+        leftCanvasRef={leftCanvasRef}
+        rightCanvasRef={rightCanvasRef}
+      />
 
       {status.includes('completed') && !showAccomplished && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-80 z-50">
+        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 z-50">
           <div className="text-5xl font-extrabold text-green-400 animate-pulse">
-            🎉 YOU LEARNED THIS MOVE! 🎉
+            🎉 Nicely done! 🎉
           </div>
         </div>
       )}
@@ -111,7 +156,7 @@ export default function LearnMovePage() {
       {showAccomplished && !showButtons && (
         <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-90 z-50">
           <div className="text-4xl font-bold text-blue-400 animate-fade-in">
-            ✅ Move Complete
+            ✅ Lesson is Complete.
           </div>
         </div>
       )}
@@ -119,10 +164,10 @@ export default function LearnMovePage() {
       {showButtons && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-50 bg-black bg-opacity-95">
           <a
-            href="/"
+            href="/learn-move"
             className="bg-white text-black font-bold py-3 px-6 rounded-lg text-xl"
           >
-            🔁 Home
+            🔁 Learn More
           </a>
           <a
             href="/test-move"
