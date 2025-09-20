@@ -116,7 +116,7 @@ export default function LearnMovePage() {
   });
 
   return (
-    <main className="min-h-screen bg-black text-white p-4 text-center relative">
+    <main className="min-h-screen bg-black text-white text-center relative">
       <button
         onClick={() => window.history.back()}
         className="px-5 mt-8 text-sm text-gray-400 hover:text-white underline"
@@ -124,15 +124,13 @@ export default function LearnMovePage() {
         ← Back
       </button>
 
-      <h1 className="text-2xl font-bold mb-4">Learn This Move</h1>
-
-      <div className="text-yellow-400 mb-2 text-lg">
-        Match this move: {currentLabel.toUpperCase()}
-      </div>
+      <h1 className="text-2xl font-bold mb-4 mb-2 text-lg">
+        Let's learn {currentLabel.toUpperCase()}
+      </h1>
       <div className="text-green-400 mb-2">{status}</div>
       {feedback && <div className="text-red-400 mb-2">{feedback}</div>}
 
-      <div className="w-4/5 mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4">
+      <div className="mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4" style={{ maxWidth: "640px" }}>
         <div
           className="bg-green-400 h-full transition-all"
           style={{ width: `${progress}%` }}
@@ -164,17 +162,18 @@ export default function LearnMovePage() {
       {showButtons && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-50 bg-black bg-opacity-95">
           <a
-            href="/learn-move"
+            href="/learn-moves"
             className="bg-white text-black font-bold py-3 px-6 rounded-lg text-xl"
           >
-            🔁 Learn More
+            🔁 Learn Again
           </a>
           <a
-            href="/test-move"
+            href="/learn-moves"
             className="bg-yellow-400 text-black font-bold py-3 px-6 rounded-lg text-xl"
           >
-            🏅 Test my Moves
+            Return
           </a>
+          
         </div>
       )}
     </main>

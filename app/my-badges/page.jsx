@@ -21,7 +21,7 @@ export default function MyBadgesPage() {
   };
 
   return (
-    <main className="min-h-screen bg-black text-white p-6 text-center">
+    <main className="min-h-screen p-6 text-center">
       <h1 className="text-3xl font-bold mb-6">🏅 My Badges</h1>
 
       {badges.length === 0 ? (
