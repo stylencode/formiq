@@ -5,6 +5,22 @@ import { useRouter } from 'next/navigation';
 
 const moveOptions = ['stance', 'surprise', 'yoga','stance-1', 'surprise-1', 'yoga-1','stance-3', 'surprise-3', 'yoga-3'];
 
+/* 
+Yoga Beginner
+------------
+Down Dog / Up dog / Cobra / Warrior 2 / Extended side angle / Reverse triangle
+
+Inter.
+------
+Eagle / Chair - Utkanasa / Camel / Rabbit / Standing Bow / Revolved Side Angle
+
+Adv.
+-----
+Crow - Bakanasa / Half Moon / Headstand / Wheel
+
+*/
+
+
 export default function LearnMoveSelectorPage() {
   const router = useRouter();
 
