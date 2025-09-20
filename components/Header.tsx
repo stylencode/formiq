@@ -49,7 +49,7 @@ export default function Header() {
     <header className="border-b bg-white/70 backdrop-blur sticky top-0 z-40">
       <div className="mx-auto max-w-5xl px-4 h-14 flex items-center justify-between">
         <Link href="/" className="font-semibold">
-          MoveIQ
+          FormIQ
         </Link>
 
         {user && (
