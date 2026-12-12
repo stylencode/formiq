@@ -1,6 +1,13 @@
 // app/profile/page.tsx
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import Greeting from "@/components/Greeting";
+
+const DISCIPLINES = [
+  { href: "/learn-yoga", label: "Yoga", caption: "Poses and holds" },
+  { href: "/learn-kungfu", label: "KungFu", caption: "Stances and forms" },
+  { href: "/learn-breakin", label: "Breakin'", caption: "Freezes and power moves" },
+];
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -25,43 +32,54 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto p-6">
-      <h2 className="text-xl font-bold mb-2">Your Profile</h2>
-      <p className="mb-4">Welcome back, {profile.user_name}</p>
+    <div className="mx-auto max-w-6xl px-5 md:px-8 py-8 md:py-12">
+      <Greeting name={profile.user_name} />
 
       {/*JSON.stringify(profile, null, 2)*/}
-      
-      <p className="mb-4 pb-4">Get instant feedback on your pose, powered by computer vision. Whether you're holding a freeze or flowing through yoga, FormIQ helps you move smarter.</p>
-      
-        <div className="flex gap-4 flex-row pb-4">
-        
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-[158px]"
-            href="/learn-moves"
-            target="_self"
-            rel="noopener noreferrer"
-          >
-          
-            Learn Moves
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-[158px]"
-            href="/test-move"
-            target="_self"
-            rel="noopener noreferrer"
-          >
-            Test Move
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-[158px]"
-            href="/my-badges"
-            target="_self"
-            rel="noopener noreferrer"
-          >
-            My Badges
-          </a>
-        </div>
 
+      <p className="mt-3 max-w-2xl text-text-muted">
+        Get instant feedback on your pose, powered by computer vision. Whether you&apos;re holding a
+        freeze or flowing through yoga, FormIQ helps you move smarter.
+      </p>
+
+      {/* Continue */}
+      <section className="mt-8 card p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div className="size-16 md:size-20 shrink-0 rounded-xl bg-surface overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/previews/down_dog.png" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="caption eyebrow">Continue</p>
+          <h2 className="section-title mt-0.5">Down Dog</h2>
+          <p className="caption mt-0.5">Yoga · Beginner</p>
+        </div>
+        <a href="/learn-yoga/down_dog" className="btn btn-primary w-full sm:w-auto px-6">
+          Resume
+        </a>
+      </section>
+
+      {/* Disciplines */}
+      <section className="mt-10">
+        <h2 className="section-title">Disciplines</h2>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+          {DISCIPLINES.map((d) => (
+            <a
+              key={d.href}
+              href={d.href}
+              target="_self"
+              className="card p-5 min-h-11 flex items-center justify-between gap-3 hover:border-text-muted/40 hover:bg-surface/50 transition-colors"
+            >
+              <span>
+                <span className="block font-semibold">{d.label}</span>
+                <span className="caption">{d.caption}</span>
+              </span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted shrink-0" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

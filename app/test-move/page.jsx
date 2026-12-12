@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import PoseMatcherCanvas from '../../components/PoseMatcherCanvas';
+import LessonStage from '../../components/LessonStage';
 import { usePoseMatcher } from '../../components/usePoseMatcher';
 
 export default function TestMovePage() {
@@ -16,6 +16,10 @@ export default function TestMovePage() {
   const [progress, setProgress] = useState(0);
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState(null);
+  // display-only: latest match score / position for the HUD
+  const [score, setScore] = useState(null);
+  const [matched, setMatched] = useState(false);
+  const [step, setStep] = useState({ current: 0, total: 3 });
 
   const handleStart = () => {
     let counter = 3;
@@ -43,6 +47,9 @@ export default function TestMovePage() {
 
       setCurrentLabel(label);
       setProgress((currentIndex / total) * 100);
+      setScore(score);
+      setMatched(matched);
+      setStep({ current: currentIndex, total });
       setStatus(
         done
           ? '🎉 You completed all moves!'
@@ -64,91 +71,46 @@ export default function TestMovePage() {
     },
   });
 
-  return (
-    <main className="min-h-screen bg-black text-white p-4 text-center relative">
-      <h1 className="text-2xl font-bold mb-4">Test This Move</h1>
+  const phase = showButtons
+    ? 'buttons'
+    : showAccomplished
+    ? 'complete'
+    : status.includes('completed')
+    ? 'passed'
+    : 'live';
 
-      <button
-        onClick={() => window.history.back()}
-        className="px-5 mt-8 text-sm text-gray-400 hover:text-white underline"
-      >
-        ← Back
+  const stageOverlay =
+    !started && countdown === null ? (
+      <button onClick={handleStart} className="btn btn-primary px-8">
+        Start
       </button>
-      
-      {!started && countdown === null && (
-        <button
-          onClick={handleStart}
-          className="bg-green-500 px-6 py-2 rounded text-black font-bold text-lg mb-4"
-        >
-          Start
-        </button>
-        
-      )}
+    ) : countdown !== null ? (
+      <div className="text-7xl font-semibold text-stage-text tabular-nums animate-pulse">
+        {countdown}
+      </div>
+    ) : null;
 
-      
-
-      {countdown !== null && (
-        <div className="text-6xl font-extrabold text-yellow-400 mb-4 animate-pulse">
-          {countdown}
-        </div>
-      )}
-
-      {started && (
-        <>
-          <div className="text-yellow-400 mb-2 text-lg">
-            Match this move: {currentLabel.toUpperCase()}
-          </div>
-          <div className="text-green-400 mb-2">{status}</div>
-
-          <div className="w-4/5 mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4">
-            <div
-              className="bg-green-400 h-full transition-all"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </>
-      )}
-
-      <PoseMatcherCanvas
-        videoRef={videoRef}
-        leftCanvasRef={leftCanvasRef}
-        rightCanvasRef={rightCanvasRef}
-      />
-
-      {status.includes('completed') && !showAccomplished && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-80 z-50">
-          <div className="text-5xl font-extrabold text-green-400 animate-pulse">
-            🎉 ALL MOVES MATCHED 🎉
-          </div>
-        </div>
-      )}
-
-      {showAccomplished && !showButtons && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-90 z-50">
-          <div className="text-4xl font-bold text-blue-400 animate-fade-in">
-            🧘 Yoga Level 1 Accomplished
-          </div>
-        </div>
-      )}
-
-      {showButtons && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-50 bg-black bg-opacity-95">
-          <a
-            href="/learn-move"
-            className="bg-white text-black font-bold py-3 px-6 rounded-lg text-xl"
-          >
-            🔁 Learn Again
-          </a>
-          <a
-            href="/my-badges"
-            className="bg-yellow-400 text-black font-bold py-3 px-6 rounded-lg text-xl"
-          >
-            🏅 My Badges
-          </a>
-        </div>
-        
-      )}
-      
-    </main>
+  return (
+    <LessonStage
+      videoRef={videoRef}
+      leftCanvasRef={leftCanvasRef}
+      rightCanvasRef={rightCanvasRef}
+      slug={started ? currentLabel : ''}
+      heading={started && currentLabel ? `Match this move: ${currentLabel}` : 'Test this move'}
+      status={started ? status : 'Press Start, then match each pose in turn.'}
+      match={score}
+      matched={matched}
+      hold={progress}
+      holdLabel="Progress"
+      steps={step}
+      phase={phase}
+      passedTitle="All moves matched"
+      passedSubtitle="Nicely done!"
+      completeSubtitle="Yoga Level 1 accomplished."
+      primaryAction={{ href: '/learn-move', label: 'Learn again' }}
+      secondaryAction={{ href: '/my-badges', label: 'My badges' }}
+      stageOverlay={stageOverlay}
+      onBack={() => window.history.back()}
+    />
   );
 }

@@ -6,7 +6,7 @@ export function usePoseMatcher({
   rightCanvasRef,
   enabled,
   onMatchUpdate,
-  labels = ["stance", "surprise", "yoga"],
+  labels = ['down_dog', 'up_dog', 'cobra','warrior_2', 'ext_side_angle', 'reverse_triangle','eagle', 'chair', 'camel', 'rabbit', 'standing_row', 'revolved_side_angle', 'crow', 'half_moon', 'headstand', 'wheel'],
 }) {
   const poseLabelsRef = useRef([]);
   const referencePosesRef = useRef({});
@@ -63,11 +63,22 @@ export function usePoseMatcher({
       return badIndices;
     };
 
+    // Skeleton colours come from the active theme's CSS variables (light fallbacks)
+    const themeColor = (name, fallback) => {
+      if (typeof window === "undefined") return fallback;
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    };
+
     const drawPose = (ctx, poseNorm, color = "#FFFFFF", highlightIndices = []) => {
       const scale = 125;
       //const offsetX = ctx.canvas.width / 2;
       const offsetY = ctx.canvas.height / 2;
       const isReference = color === "#FFFFFF"; // or add an explicit param if preferred
+      const strokeColor = isReference
+        ? themeColor("--skeleton-ref", "#FFFFFF")
+        : themeColor("--skeleton-you", "#22C55E");
+      const badColor = themeColor("--skeleton-bad", "#DC2626");
       const offsetX = isReference ? 150 : ctx.canvas.width / 2;
       //const offsetY = isReference ? 150 : ctx.canvas.height / 2;
 
@@ -82,7 +93,7 @@ export function usePoseMatcher({
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = color;
+        ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 4;
         ctx.stroke();
       };
@@ -90,7 +101,7 @@ export function usePoseMatcher({
         const p = getPoint(i);
         ctx.beginPath();
         ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);
-        ctx.fillStyle = highlightIndices.includes(i) ? "#FF4444" : "#FFFFFF";
+        ctx.fillStyle = highlightIndices.includes(i) ? badColor : "#FFFFFF";
         ctx.fill();
       };
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -132,7 +143,7 @@ export function usePoseMatcher({
 
       const poses = await Promise.all(
         poseLabelsRef.current.map((label) =>
-          fetch(`/${label}.json`).then((res) => res.json())
+          fetch(`/moves/${label}.json`).then((res) => res.json())
         )
       );
 
@@ -178,7 +189,7 @@ export function usePoseMatcher({
         drawPose(
           rightCanvasRef.current.getContext("2d"),
           liveNorm,
-          "#00FFAA",
+          "#22C55E",
           badIndices
         );
 

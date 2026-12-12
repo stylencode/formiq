@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import PoseMatcherCanvas from '../../../components/PoseMatcherCanvas';
+import LessonStage from '../../../components/LessonStage';
 import { usePoseMatcher } from '../../../components/usePoseMatcher';
 
 export default function LearnMovePage() {
@@ -24,6 +24,9 @@ export default function LearnMovePage() {
   const [progress, setProgress] = useState(0);
   const [controller, setController] = useState(null);
   const [started, setStarted] = useState(false);
+  // display-only: latest match score for the HUD
+  const [score, setScore] = useState(null);
+  const [matched, setMatched] = useState(false);
 
   useEffect(() => {
 
@@ -93,6 +96,8 @@ export default function LearnMovePage() {
 
       setCurrentLabel(label);
       setProgress(holdCount);
+      setScore(score);
+      setMatched(matched);
 
       setStatus(
         done
@@ -115,67 +120,33 @@ export default function LearnMovePage() {
     },
   });
 
+  const phase = showButtons
+    ? 'buttons'
+    : showAccomplished
+    ? 'complete'
+    : status.includes('completed')
+    ? 'passed'
+    : 'live';
+
   return (
-    <main className="min-h-screen bg-black text-white text-center relative">
-      <button
-        onClick={() => window.history.back()}
-        className="px-5 mt-8 text-sm text-gray-400 hover:text-white underline"
-      >
-        ← Back
-      </button>
-
-      <h1 className="text-2xl font-bold mb-4 mb-2 text-lg">
-        Let's learn {currentLabel.toUpperCase()}
-      </h1>
-      <div className="text-green-400 mb-2">{status}</div>
-      {feedback && <div className="text-red-400 mb-2">{feedback}</div>}
-
-      <div className="mx-auto bg-gray-700 h-5 rounded-full overflow-hidden mb-4" style={{ maxWidth: "640px" }}>
-        <div
-          className="bg-green-400 h-full transition-all"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <PoseMatcherCanvas
-        videoRef={videoRef}
-        leftCanvasRef={leftCanvasRef}
-        rightCanvasRef={rightCanvasRef}
-      />
-
-      {status.includes('completed') && !showAccomplished && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 z-50">
-          <div className="text-5xl font-extrabold text-green-400 animate-pulse">
-            🎉 Nicely done! 🎉
-          </div>
-        </div>
-      )}
-
-      {showAccomplished && !showButtons && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-90 z-50">
-          <div className="text-4xl font-bold text-blue-400 animate-fade-in">
-            ✅ Lesson is Complete.
-          </div>
-        </div>
-      )}
-
-      {showButtons && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-50 bg-black bg-opacity-95">
-          <a
-            href="/learn-moves"
-            className="bg-white text-black font-bold py-3 px-6 rounded-lg text-xl"
-          >
-            🔁 Learn Again
-          </a>
-          <a
-            href="/learn-moves"
-            className="bg-yellow-400 text-black font-bold py-3 px-6 rounded-lg text-xl"
-          >
-            Return
-          </a>
-          
-        </div>
-      )}
-    </main>
+    <LessonStage
+      videoRef={videoRef}
+      leftCanvasRef={leftCanvasRef}
+      rightCanvasRef={rightCanvasRef}
+      slug={moveLabel}
+      heading={`Let's learn ${(currentLabel || moveLabel).replace(/_/g, ' ')}`}
+      status={status}
+      feedback={feedback}
+      match={score}
+      matched={matched}
+      hold={progress / 1.2 /* holdCount advances at 120 */}
+      phase={phase}
+      passedTitle="Pose passed"
+      passedSubtitle="Nicely done!"
+      completeSubtitle="Lesson is complete."
+      primaryAction={{ href: '/learn-moves', label: 'Next pose' }}
+      secondaryAction={{ href: '/learn-moves', label: 'Try again' }}
+      onBack={() => window.history.back()}
+    />
   );
 }
