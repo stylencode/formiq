@@ -1,49 +1,25 @@
 // components/Header.tsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
-import type { User } from "@supabase/supabase-js";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { getFirebaseAuth } from "@/utils/firebase";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_ITEMS, isActive, isLessonRoute, isLoginRoute } from "./nav";
 
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  // create once, in the browser only: during static prerender the Supabase
-  // env vars may be absent, and creating the client there would fail the build
-  const supabase = useMemo(
-    () => (typeof window === "undefined" ? null : createClient()),
-    []
-  );
   const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  // follow the signed-in user (browser only)
   useEffect(() => {
-    if (!supabase) return;
-    let mounted = true;
-
-    // 1) fetch current user once
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (mounted) setUser(user);
-    })();
-
-    // 2) subscribe to future auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setUser(session?.user ?? null);
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [supabase]);
+    return onAuthStateChanged(getFirebaseAuth(), setUser);
+  }, []);
 
   // close the avatar menu on outside click / route change
   useEffect(() => {
@@ -57,14 +33,14 @@ export default function Header() {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   const handleLogout = async () => {
-    await supabase?.auth.signOut();
+    await signOut(getFirebaseAuth());
     router.push("/");
   };
 
   const onLogin = isLoginRoute(pathname);
   const inLesson = isLessonRoute(pathname);
   const displayName =
-    (user?.user_metadata?.user_name as string | undefined) || user?.email || "";
+    user?.displayName || user?.email || "";
   const initial = displayName.trim().charAt(0).toUpperCase() || "?";
 
   return (
