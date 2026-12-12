@@ -1,26 +1,268 @@
 @import "tailwindcss";
 
+/* ───────────────────────── Theme tokens ─────────────────────────
+   Two themes over one layout. Every colour and font comes from these
+   variables; a theme is a token swap (data-theme on <html>).        */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Light (default) */
+  --bg: #ffffff;
+  --surface: #f5f5f5;
+  --surface-2: #ebebeb;
+  --border: #e0e0e0;
+  --text: #171717;
+  --text-muted: #6b6b6b;
+  --primary: #171717;
+  --on-primary: #ffffff;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+
+  /* Lesson stage (dark in both themes so the camera reads well) */
+  --stage-bg: #0b0b0b;
+  --stage-surface: #1c1c1c;
+  --stage-border: #2e2e2e;
+  --stage-text: #fafafa;
+  --stage-muted: #a3a3a3;
+
+  /* Skeletons — read by the pose canvas at draw time */
+  --skeleton-ref: #ffffff;
+  --skeleton-you: #22c55e;
+  --skeleton-bad: #dc2626;
+
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-label: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  color-scheme: light;
 }
 
+[data-theme="bold"] {
+  --bg: #07080a;
+  --surface: #0f1115;
+  --surface-2: #161920;
+  --border: #23262e;
+  --text: #f2f4f7;
+  --text-muted: #8a909a;
+  --primary: #d4ff3a;
+  --on-primary: #07080a;
+  --success: #d4ff3a;
+  --danger: #ff6b4a;
+  --warning: #ffb547;
+
+  --stage-bg: #07080a;
+  --stage-surface: #0f1115;
+  --stage-border: #23262e;
+
+  --skeleton-ref: #49d7ff;
+  --skeleton-you: #d4ff3a;
+  --skeleton-bad: #ff6b4a;
+
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+
+  color-scheme: dark;
+}
+
+/* Map into Tailwind so bg-bg, text-text-muted, border-border… follow the theme */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-stage-bg: var(--stage-bg);
+  --color-stage-surface: var(--stage-surface);
+  --color-stage-border: var(--stage-border);
+  --color-stage-text: var(--stage-text);
+  --color-stage-muted: var(--stage-muted);
+  --color-skeleton-ref: var(--skeleton-ref);
+  --color-skeleton-you: var(--skeleton-you);
+  --color-skeleton-bad: var(--skeleton-bad);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-label);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (width >= 48rem) {
+  body {
+    font-size: 16px;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* ───────────────────────── Components ───────────────────────── */
+
+@utility page-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  @media (width >= 48rem) {
+    font-size: 40px;
+  }
+}
+
+@utility section-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@utility caption {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+@utility card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  font-weight: 500;
+  font-size: 15px;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+    opacity 150ms ease, box-shadow 150ms ease;
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+@utility btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  &:hover {
+    opacity: 0.88;
+  }
+}
+
+@utility btn-secondary {
+  height: 2.75rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  &:hover {
+    background: var(--surface);
+  }
+}
+
+@utility btn-ghost {
+  height: 2.75rem;
+  background: transparent;
+  color: var(--text-muted);
+  &:hover {
+    color: var(--text);
+  }
+}
+
+@utility field {
+  width: 100%;
+  height: 3rem;
+  padding: 0 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 16px; /* prevents iOS zoom on focus */
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  &::placeholder {
+    color: var(--text-muted);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+}
+
+/* Stage grid: only drawn in the bold theme */
+@utility stage-grid {
+  background-image: none;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-fade-up {
+  animation: fade-up 240ms ease-out both;
+}
+
+/* ───────────────────── Bold-only flourishes ───────────────────── */
+
+[data-theme="bold"] .btn-primary {
+  font-weight: 600;
+  box-shadow: 0 0 24px rgb(212 255 58 / 0.35);
+}
+
+[data-theme="bold"] .stage-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center;
+}
+
+/* short label captions opt in with .eyebrow */
+[data-theme="bold"] .eyebrow {
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-theme="bold"] .page-title,
+[data-theme="bold"] .section-title {
+  font-weight: 700;
 }
