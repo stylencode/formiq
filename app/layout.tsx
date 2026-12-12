@@ -1,28 +1,30 @@
 // app/layout.tsx
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import TabBar from "@/components/TabBar";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Fonts are self-hosted (latin subset, variable weight) instead of fetched from
+// Google Fonts at build time, which made builds fail intermittently.
+const inter = localFont({
+  src: "./fonts/Inter-latin-var.woff2",
+  weight: "400 700",
   variable: "--font-inter",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "700"],
+const spaceGrotesk = localFont({
+  src: "./fonts/SpaceGrotesk-latin-var.woff2",
+  weight: "500 700",
   variable: "--font-space-grotesk",
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  weight: ["500"],
+const geistMono = localFont({
+  src: "./fonts/GeistMono-latin-var.woff2",
+  weight: "500",
   variable: "--font-geist-mono",
   display: "swap",
 });
