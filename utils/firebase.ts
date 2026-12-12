@@ -14,7 +14,16 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
+/** False when the NEXT_PUBLIC_FIREBASE_* vars were missing at build time */
+export const firebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+
+export const NOT_CONFIGURED_MSG =
+  "Sign-in isn't set up on this deployment yet (Firebase environment variables are missing).";
+
 function firebaseApp(): FirebaseApp {
+  if (!firebaseConfigured) {
+    throw Object.assign(new Error(NOT_CONFIGURED_MSG), { code: "app/not-configured" });
+  }
   if (typeof window === "undefined") {
     throw new Error("Firebase client is only available in the browser");
   }
@@ -59,6 +68,9 @@ export function friendlyError(err: unknown): string {
       return "This domain isn't authorised for sign-in yet (Firebase → Authentication → Settings → Authorized domains).";
     case "auth/network-request-failed":
       return "Network error. Check your connection and try again.";
+    case "app/not-configured":
+    case "auth/invalid-api-key":
+      return NOT_CONFIGURED_MSG;
     case "permission-denied":
       return "Couldn't access your profile (permission denied).";
     default:

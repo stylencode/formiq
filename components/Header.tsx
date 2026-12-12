@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { getFirebaseAuth } from "@/utils/firebase";
+import { firebaseConfigured, getFirebaseAuth } from "@/utils/firebase";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_ITEMS, isActive, isLessonRoute, isLoginRoute } from "./nav";
 
@@ -18,6 +18,7 @@ export default function Header() {
 
   // follow the signed-in user (browser only)
   useEffect(() => {
+    if (!firebaseConfigured) return; // don't take the whole app down without config
     return onAuthStateChanged(getFirebaseAuth(), setUser);
   }, []);
 

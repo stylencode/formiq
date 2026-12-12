@@ -4,7 +4,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
-import { ensureProfile, friendlyError, getFirebaseAuth, type Profile } from "@/utils/firebase";
+import {
+  NOT_CONFIGURED_MSG,
+  ensureProfile,
+  firebaseConfigured,
+  friendlyError,
+  getFirebaseAuth,
+  type Profile,
+} from "@/utils/firebase";
 import Greeting from "@/components/Greeting";
 
 const DISCIPLINES = [
@@ -16,10 +23,11 @@ const DISCIPLINES = [
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(firebaseConfigured ? "" : NOT_CONFIGURED_MSG);
 
   // wait for auth state; signed out -> login. Then read or create profiles/{uid}.
   useEffect(() => {
+    if (!firebaseConfigured) return;
     return onAuthStateChanged(getFirebaseAuth(), async (user) => {
       if (!user) {
         router.replace("/");
