@@ -1,6 +1,10 @@
 // app/profile/page.tsx
-import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { onAuthStateChanged } from "firebase/auth";
+import { ensureProfile, friendlyError, getFirebaseAuth, type Profile } from "@/utils/firebase";
 import Greeting from "@/components/Greeting";
 
 const DISCIPLINES = [
@@ -9,26 +13,43 @@ const DISCIPLINES = [
   { href: "/learn-breakin", label: "Breakin'", caption: "Freezes and power moves" },
 ];
 
-export default async function ProfilePage() {
-  const supabase = await createClient();
+export default function ProfilePage() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [error, setError] = useState("");
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/");
+  // wait for auth state; signed out -> login. Then read or create profiles/{uid}.
+  useEffect(() => {
+    return onAuthStateChanged(getFirebaseAuth(), async (user) => {
+      if (!user) {
+        router.replace("/");
+        return;
+      }
+      try {
+        const p = await ensureProfile(user.uid, user.displayName ?? "");
+        setProfile({ ...p, user_name: p.user_name || user.displayName || "" });
+      } catch (err) {
+        setError(friendlyError(err));
+      }
+    });
+  }, [router]);
 
-  let { data: profile, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  if (error) {
+    return (
+      <div className="mx-auto max-w-6xl px-5 md:px-8 py-8 md:py-12">
+        <p className="text-danger">{error}</p>
+      </div>
+    );
+  }
 
   if (!profile) {
-    const { data: inserted, error: insertErr } = await supabase
-      .from("profiles")
-      .insert({ id: user.id, user_name: "" })
-      .select("*")
-      .maybeSingle();
-    if (insertErr) return <pre>{insertErr.message}</pre>;
-    profile = inserted!;
+    return (
+      <div className="mx-auto max-w-6xl px-5 md:px-8 py-8 md:py-12" aria-busy="true">
+        <div className="h-10 w-72 max-w-full rounded-xl bg-surface animate-pulse" />
+        <div className="mt-4 h-5 w-96 max-w-full rounded-lg bg-surface animate-pulse" />
+        <div className="mt-8 h-28 rounded-2xl bg-surface animate-pulse" />
+      </div>
+    );
   }
 
   return (
