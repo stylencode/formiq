@@ -1,6 +1,6 @@
 // app/login/page.tsx
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -17,10 +17,16 @@ export default function LoginPage() {
   // UI only: chooses which of the existing handlers the form submits to
   const [mode, setMode] = useState<"signin" | "signup">("signin");
 
-  const supabase = createClient();
+  // browser-only client: the page is statically prerendered, where the
+  // Supabase env vars may be absent. Handlers and effects only run in the browser.
+  const supabase = useMemo(
+    () => (typeof window === "undefined" ? null : createClient()),
+    []
+  );
 
   // ✅ Redirect if already logged in
   useEffect(() => {
+    if (!supabase) return;
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -32,7 +38,7 @@ export default function LoginPage() {
 
   const onSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await supabase!.auth.signUp({
       email,
       password,
       options: {
@@ -46,7 +52,7 @@ export default function LoginPage() {
 
   const onLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase!.auth.signInWithPassword({ email, password });
     if (error) {
       setMsg(error.message);
     } else {

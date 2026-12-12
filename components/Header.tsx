@@ -12,12 +12,18 @@ import { NAV_ITEMS, isActive, isLessonRoute, isLoginRoute } from "./nav";
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []); // create once
+  // create once, in the browser only: during static prerender the Supabase
+  // env vars may be absent, and creating the client there would fail the build
+  const supabase = useMemo(
+    () => (typeof window === "undefined" ? null : createClient()),
+    []
+  );
   const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!supabase) return;
     let mounted = true;
 
     // 1) fetch current user once
@@ -51,7 +57,7 @@ export default function Header() {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await supabase?.auth.signOut();
     router.push("/");
   };
 
