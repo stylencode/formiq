@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import LessonStage from '../../../components/LessonStage';
 import { usePoseMatcher } from '../../../components/usePoseMatcher';
+import { poseName } from '../../../components/poses';
 
 export default function LearnMovePage() {
   const videoRef = useRef(null);
@@ -103,8 +104,8 @@ export default function LearnMovePage() {
         done
           ? '🎉 You completed this move!'
           : matched
-          ? `✅ Matched ${label} (${score.toFixed(3)})`
-          : `❌ Try matching ${label} (${score.toFixed(3)})`
+          ? `✅ Matched ${poseName(label)} (${score.toFixed(1)}%)`
+          : `❌ Try matching ${poseName(label)} (${score.toFixed(1)}%)`
       );
 
       setFeedback(matched ? '' : jointFeedback(badIndices));
@@ -134,7 +135,7 @@ export default function LearnMovePage() {
       leftCanvasRef={leftCanvasRef}
       rightCanvasRef={rightCanvasRef}
       slug={moveLabel}
-      heading={`Let's learn ${(currentLabel || moveLabel).replace(/_/g, ' ')}`}
+      heading={`Let's learn ${poseName(currentLabel || moveLabel).toLowerCase()}`}
       status={status}
       feedback={feedback}
       match={score}

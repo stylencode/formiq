@@ -1,4 +1,29 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from 'react';
+import { LandmarkSmoother } from '../utils/pose/oneEuro';
+import { MatchJudge, comparePoses, normalizePose, toFrame43 } from '../utils/pose/geometry';
+import { drawNormalizedPose } from '../utils/pose/draw';
+import { getPoseLandmarker, runVideoLoop, startCamera } from '../utils/pose/landmarker';
+import { loadReference } from '../utils/pose/references';
+
+// Tuning. Scores are RMS distances in torso lengths over the scored joints.
+// The new normalisation reads about 20% lower than the old one for the same
+// error, so these sit a little under the old 0.1 to keep the same difficulty.
+const MATCH_ON = 0.085; // enter "matched" below this
+const MATCH_OFF = 0.1; // leave "matched" above this (hysteresis stops flicker)
+const JOINT_ON = 0.15; // flag a joint red above this
+const JOINT_OFF = 0.12; // clear the flag below this
+const HOLD_STEP = 2;
+const HOLD_TARGET = 120;
+
+const DEFAULT_LABELS = ['down_dog', 'up_dog', 'cobra', 'warrior_2', 'ext_side_angle', 'reverse_triangle', 'eagle', 'chair', 'camel', 'rabbit', 'standing_row', 'revolved_side_angle', 'crow', 'half_moon', 'headstand', 'wheel'];
+
+const shuffle = (array) => {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+};
 
 export function usePoseMatcher({
   videoRef,
@@ -6,225 +31,89 @@ export function usePoseMatcher({
   rightCanvasRef,
   enabled,
   onMatchUpdate,
-  labels = ['down_dog', 'up_dog', 'cobra','warrior_2', 'ext_side_angle', 'reverse_triangle','eagle', 'chair', 'camel', 'rabbit', 'standing_row', 'revolved_side_angle', 'crow', 'half_moon', 'headstand', 'wheel'],
+  labels = DEFAULT_LABELS,
 }) {
-  const poseLabelsRef = useRef([]);
-  const referencePosesRef = useRef({});
-  const currentIndexRef = useRef(0);
-  const initializedRef = useRef(false);
-
-  const MATCH_THRESHOLD = 0.1;
-  const JOINT_THRESHOLD = 0.15;
+  // Keep the latest callback without restarting the camera on every render.
+  const onUpdateRef = useRef(onMatchUpdate);
+  onUpdateRef.current = onMatchUpdate;
+  const labelsKey = labels.join('|');
 
   useEffect(() => {
-
-    if (!enabled) return;
-
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-
-    const shuffle = (array) => {
-      for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-      }
-      return array;
-    };
-
-    const normalizePose = (pose) => {
-      const ref = pose[23];
-      const scale = Math.hypot(pose[11].x - ref.x, pose[11].y - ref.y);
-      return pose.map((p) => ({
-        x: (p.x - ref.x) / scale,
-        y: (p.y - ref.y) / scale,
-        z: p.z,
-        visibility: p.visibility,
-      }));
-    };
-
-    const comparePoseScore = (poseA, poseB) => {
-      let sum = 0;
-      for (let i = 0; i < poseA.length; i++) {
-        const dx = poseA[i].x - poseB[i].x;
-        const dy = poseA[i].y - poseB[i].y;
-        sum += dx * dx + dy * dy;
-      }
-      return Math.sqrt(sum / poseA.length);
-    };
-
-    const compareJoints = (poseA, poseB) => {
-      const badIndices = [];
-      for (let i = 0; i < poseA.length; i++) {
-        const dx = poseA[i].x - poseB[i].x;
-        const dy = poseA[i].y - poseB[i].y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist > JOINT_THRESHOLD) badIndices.push(i);
-      }
-      return badIndices;
-    };
-
-    // Skeleton colours come from the active theme's CSS variables (light fallbacks)
-    const themeColor = (name, fallback) => {
-      if (typeof window === "undefined") return fallback;
-      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      return v || fallback;
-    };
-
-    const drawPose = (ctx, poseNorm, color = "#FFFFFF", highlightIndices = []) => {
-      const scale = 125;
-      //const offsetX = ctx.canvas.width / 2;
-      const offsetY = ctx.canvas.height / 2;
-      const isReference = color === "#FFFFFF"; // or add an explicit param if preferred
-      const strokeColor = isReference
-        ? themeColor("--skeleton-ref", "#FFFFFF")
-        : themeColor("--skeleton-you", "#22C55E");
-      const badColor = themeColor("--skeleton-bad", "#DC2626");
-      const offsetX = isReference ? 150 : ctx.canvas.width / 2;
-      //const offsetY = isReference ? 150 : ctx.canvas.height / 2;
-
-
-      const getPoint = (i) => ({
-        x: poseNorm[i].x * scale + offsetX,
-        y: poseNorm[i].y * scale + offsetY,
-      });
-      const drawLine = (a, b) => {
-        const p1 = getPoint(a),
-          p2 = getPoint(b);
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      };
-      const drawJoint = (i) => {
-        const p = getPoint(i);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);
-        ctx.fillStyle = highlightIndices.includes(i) ? badColor : "#FFFFFF";
-        ctx.fill();
-      };
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      drawLine(11, 12);
-      drawLine(11, 23);
-      drawLine(12, 24);
-      drawLine(23, 24);
-      drawLine(23, 25);
-      drawLine(25, 27);
-      drawLine(24, 26);
-      drawLine(26, 28);
-      drawLine(11, 13);
-      drawLine(13, 15);
-      drawLine(12, 14);
-      drawLine(14, 16);
-      for (let i = 0; i < poseNorm.length; i++) drawJoint(i);
-    };
+    if (!enabled || !labelsKey) return;
+    let cancelled = false;
+    const cleanups = [];
 
     const init = async () => {
-      const poseScript = document.createElement("script");
-      poseScript.src = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/pose.js";
-      poseScript.async = true;
+      const order = shuffle(labelsKey.split('|'));
+      const [landmarker, refs] = await Promise.all([
+        getPoseLandmarker('VIDEO'),
+        Promise.all(
+          order.map((l) =>
+            loadReference(l).catch((err) => {
+              console.error('[pose]', err.message);
+              return null;
+            })
+          )
+        ),
+      ]);
+      // skip any pose whose reference file is missing instead of crashing the lesson
+      const poses = order
+        .map((label, i) => ({ label, ref: refs[i] && normalizePose(refs[i]) }))
+        .filter((p) => p.ref);
+      if (cancelled || !poses.length) return;
 
-      const cameraScript = document.createElement("script");
-      cameraScript.src = "https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js";
-      cameraScript.async = true;
+      const video = videoRef.current;
+      const stopCamera = await startCamera(video);
+      if (cancelled) return stopCamera();
+      cleanups.push(stopCamera);
 
-      document.body.appendChild(poseScript);
-      document.body.appendChild(cameraScript);
-
+      const smoother = new LandmarkSmoother();
+      const judge = new MatchJudge({ matchOn: MATCH_ON, matchOff: MATCH_OFF, jointOn: JOINT_ON, jointOff: JOINT_OFF });
+      let index = 0;
       let holdCount = 0;
 
-      await Promise.all([
-        new Promise((res) => (poseScript.onload = res)),
-        new Promise((res) => (cameraScript.onload = res)),
-      ]);
+      cleanups.push(
+        runVideoLoop(video, landmarker, (raw, t) => {
+          if (!raw || index >= poses.length) return;
+          const { label, ref } = poses[index];
+          const live = normalizePose(smoother.smooth(toFrame43(raw, video.videoWidth, video.videoHeight), t));
+          const cmp = comparePoses(live, ref);
+          const { matched, badIndices } = judge.update(live, cmp);
 
-      poseLabelsRef.current = shuffle([...labels]);
+          const leftCtx = leftCanvasRef.current?.getContext('2d');
+          const rightCtx = rightCanvasRef.current?.getContext('2d');
+          if (leftCtx) drawNormalizedPose(leftCtx, ref, { reference: true });
+          if (rightCtx) drawNormalizedPose(rightCtx, live, { highlight: badIndices });
 
-      const poses = await Promise.all(
-        poseLabelsRef.current.map((label) =>
-          fetch(`/moves/${label}.json`).then((res) => res.json())
-        )
+          if (matched) {
+            holdCount += HOLD_STEP;
+            if (holdCount > HOLD_TARGET) {
+              index++;
+              holdCount = 0;
+              judge.reset();
+            }
+          }
+
+          onUpdateRef.current?.({
+            label,
+            matched,
+            score: (1 - cmp.score) * 100,
+            rawScore: cmp.score,
+            currentIndex: index,
+            total: poses.length,
+            done: index >= poses.length,
+            badIndices,
+            holdCount: index >= poses.length ? HOLD_TARGET : holdCount,
+          });
+        })
       );
-
-      poseLabelsRef.current.forEach((label, i) => {
-        referencePosesRef.current[label] = poses[i];
-      });
-
-      const pose = new window.Pose({
-        locateFile: (file) =>
-          `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/${file}`,
-      });
-
-      pose.setOptions({
-        modelComplexity: 1,
-        smoothLandmarks: true,
-        enableSegmentation: false,
-        minDetectionConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      });
-
-      pose.onResults((results) => {
-        if (
-          !results.poseLandmarks ||
-          currentIndexRef.current >= poseLabelsRef.current.length
-        )
-          return;
-
-        const label = poseLabelsRef.current[currentIndexRef.current];
-        const liveNorm = normalizePose(results.poseLandmarks);
-        const refNorm = normalizePose(
-          referencePosesRef.current[label].landmarks
-        );
-
-        const badIndices = compareJoints(liveNorm, refNorm);
-        const score = comparePoseScore(liveNorm, refNorm);
-
-        
-
-        drawPose(
-          leftCanvasRef.current.getContext("2d"),
-          refNorm
-        );
-        drawPose(
-          rightCanvasRef.current.getContext("2d"),
-          liveNorm,
-          "#22C55E",
-          badIndices
-        );
-
-        const matched = score < MATCH_THRESHOLD;
-        if (matched) {
-          //currentIndexRef.current++;
-          holdCount += 2;
-
-          // advance only if holdCount is > 100;
-          if (holdCount > 120) currentIndexRef.current++;
-        };
-
-        onMatchUpdate({
-          label,
-          matched,
-          score: (1-score)*100,
-          currentIndex: currentIndexRef.current,
-          total: poseLabelsRef.current.length,
-          done: currentIndexRef.current >= poseLabelsRef.current.length,
-          badIndices,
-          holdCount
-        });
-      });
-
-      const camera = new window.Camera(videoRef.current, {
-        onFrame: async () => {
-          await pose.send({ image: videoRef.current });
-        },
-        width: 640,
-        height: 480,
-      });
-
-      camera.start();
     };
 
-    init();
-  }, [enabled, videoRef, leftCanvasRef, rightCanvasRef, onMatchUpdate, labels]);
+    init().catch((err) => console.error('[pose] could not start', err));
+
+    return () => {
+      cancelled = true;
+      cleanups.reverse().forEach((fn) => fn());
+    };
+  }, [enabled, labelsKey, videoRef, leftCanvasRef, rightCanvasRef]);
 }

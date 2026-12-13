@@ -1,7 +1,7 @@
 // components/nav.tsx — shared navigation config + small brand pieces
 export const NAV_ITEMS = [
   { href: "/profile", label: "Home", match: ["/profile"] },
-  { href: "/learn-yoga", label: "Learn", match: ["/learn-yoga", "/learn-moves", "/test-move"] },
+  { href: "/learn-yoga", label: "Learn", match: ["/learn-yoga", "/learn-moves", "/test-move", "/pose-studio"] },
   { href: "/badges", label: "Progress", match: ["/badges"] },
 ] as const;
 
