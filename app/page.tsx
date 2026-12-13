@@ -11,7 +11,13 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { ensureProfile, friendlyError, getFirebaseAuth } from "@/utils/firebase";
+import {
+  NOT_CONFIGURED_MSG,
+  ensureProfile,
+  firebaseConfigured,
+  friendlyError,
+  getFirebaseAuth,
+} from "@/utils/firebase";
 
 const SIGNUP_OK = "Account created. We've sent you a verification email.";
 
@@ -21,7 +27,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(firebaseConfigured ? "" : NOT_CONFIGURED_MSG);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   // set while sign-up finishes its extra steps, so the redirect waits for them
@@ -29,7 +35,7 @@ export default function LoginPage() {
 
   // Redirect if already logged in
   useEffect(() => {
-    if (finishingSignUp) return;
+    if (finishingSignUp || !firebaseConfigured) return;
     const unsub = onAuthStateChanged(getFirebaseAuth(), (user) => {
       if (user) router.replace("/profile"); // replace so / isn't in history
     });
